@@ -5,6 +5,15 @@
 `pipeline/pipelinerun.yaml` は GitOps の対象外です。名前空間はファイルに書かず、実行時に指定します。
 
 ```bash
+oc new-project myproject 
+oc label namespace myproject argocd.argoproj.io/managed-by=openshift-gitops
+```
+
+```bash
+oc apply -f demo-apps/argocd/application.yaml
+```
+
+```bash
 oc create -f demo-apps/pipeline/pipelinerun.yaml -n myproject
 ```
 

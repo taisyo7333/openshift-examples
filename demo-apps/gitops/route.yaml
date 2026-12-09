@@ -1,7 +1,8 @@
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
-  name: log-test-route  annotations:
+  name: log-test-route
+  annotations:
     haproxy.router.openshift.io/balance: roundrobin
     haproxy.router.openshift.io/disable_cookies: "true"
 spec:
