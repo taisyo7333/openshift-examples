@@ -4,6 +4,15 @@
 
 `pipeline/pipelinerun.yaml` は GitOps の対象外です。名前空間はファイルに書かず、実行時に指定します。
 
+## Prerequisites
+### Tested Operator
+
+| Operator | Version |
+| --- | --- |
+| OpenShift GitOps Operator | 1.22.5 |
+| OpenShift Pipelines Operator | 1.24.4 |
+
+## Instructions
 ```bash
 oc new-project myproject 
 oc label namespace myproject argocd.argoproj.io/managed-by=openshift-gitops
