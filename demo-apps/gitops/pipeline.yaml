@@ -1,0 +1,125 @@
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: new-pipeline
+  annotations:
+    tekton.dev/default-workspace: '{}'
+spec:
+  params:
+    - name: GIT_URL
+      type: string
+      default: https://github.com/nxmxrxhx/openshift-handson.git
+    - name: DOCKERFILE_PATH
+      type: string
+      default: ./pipeline-experience/sample-app/source/Dockerfile
+    - name: SOURCE_PATH
+      type: string
+      default: ./pipeline-experience/sample-app/source
+    - name: INTERNAL_REGISTRY_URL
+      type: string
+      default: image-registry.openshift-image-registry.svc:5000/myproject/log-test
+  workspaces:
+    - name: workspace
+  tasks:
+    - name: git-clone
+      taskRef:
+        resolver: cluster
+        params:
+          - name: kind
+            value: task
+          - name: name
+            value: git-clone
+          - name: namespace
+            value: openshift-pipelines
+      params:
+        - name: CRT_FILENAME
+          value: ca-bundle.crt
+        - name: HTTP_PROXY
+          value: ""
+        - name: HTTPS_PROXY
+          value: ""
+        - name: NO_PROXY
+          value: ""
+        - name: SUBDIRECTORY
+          value: ""
+        - name: USER_HOME
+          value: /home/git
+        - name: DELETE_EXISTING
+          value: "true"
+        - name: VERBOSE
+          value: "false"
+        - name: SSL_VERIFY
+          value: "true"
+        - name: URL
+          value: $(params.GIT_URL)
+        - name: REVISION
+          value: main
+        - name: REFSPEC
+          value: ""
+        - name: SUBMODULES
+          value: "true"
+        - name: DEPTH
+          value: "1"
+        - name: SPARSE_CHECKOUT_DIRECTORIES
+          value: ""
+      workspaces:
+        - name: output
+          workspace: workspace
+    - name: buildah
+      runAfter:
+        - git-clone
+      taskRef:
+        resolver: cluster
+        params:
+          - name: kind
+            value: task
+          - name: name
+            value: buildah
+          - name: namespace
+            value: openshift-pipelines
+      params:
+        - name: IMAGE
+          value: $(params.INTERNAL_REGISTRY_URL)
+        - name: DOCKERFILE
+          value: $(params.DOCKERFILE_PATH)
+        - name: BUILD_ARGS
+          value:
+            - ""
+        - name: CONTEXT
+          value: $(params.SOURCE_PATH)
+        - name: STORAGE_DRIVER
+          value: vfs
+        - name: FORMAT
+          value: oci
+        - name: BUILD_EXTRA_ARGS
+          value: ""
+        - name: PUSH_EXTRA_ARGS
+          value: ""
+        - name: SKIP_PUSH
+          value: "false"
+        - name: TLS_VERIFY
+          value: "true"
+        - name: VERBOSE
+          value: "false"
+      workspaces:
+        - name: source
+          workspace: workspace
+  finally:
+    - name: trivy-scanner
+      taskRef:
+        kind: Task
+        name: trivy-scanner
+      params:
+        - name: ARGS
+          value:
+            - image
+            - --severity HIGH,CRITICAL
+        - name: TRIVY_IMAGE
+          value: docker.io/aquasec/trivy@sha256:944a044451791617cc0ed2ee4d1942a4f66b790d527fcd0575a6b399ccbc05a1
+        - name: IMAGE_PATH
+          value: $(params.INTERNAL_REGISTRY_URL)
+        - name: AIR_GAPPED_ENABLED
+          value: "false"
+      workspaces:
+        - name: manifest-dir
+          workspace: workspace
